@@ -28,8 +28,8 @@ export interface CertificateData {
 const styles = StyleSheet.create({
   page: {
     backgroundColor: '#FFFFFF',
-    padding: 40,
-    paddingTop: 44,
+    padding: 28,
+    paddingTop: 26,
     fontFamily: 'Cairo',
   },
   accentBorderTop: {
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   divider: {
     height: 0.5,
     backgroundColor: '#E5E5E5',
-    marginVertical: 14,
+    marginVertical: 8,
   },
   title: {
     fontSize: 22,
@@ -92,9 +92,9 @@ const styles = StyleSheet.create({
   },
   body: {
     alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 14,
-    gap: 10,
+    marginTop: 8,
+    marginBottom: 8,
+    gap: 5,
   },
   bodyRow: {
     alignItems: 'center',
@@ -119,10 +119,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     alignItems: 'center',
     alignSelf: 'center',
-    marginBottom: 10,
+    marginBottom: 6,
   },
   hoursNumber: {
-    fontSize: 26,
+    fontSize: 22,
     fontFamily: 'Cairo',
     color: '#3C3489',
   },
