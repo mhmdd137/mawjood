@@ -56,9 +56,11 @@ const roleSubtitle: Record<string, string> = {
 
 interface SidebarProps {
   role?: 'volunteer' | 'org' | 'admin'
+  isOpen: boolean
+  onClose: () => void
 }
 
-export function Sidebar({ role = 'volunteer' }: SidebarProps) {
+export function Sidebar({ role = 'volunteer', isOpen, onClose }: SidebarProps) {
   const pathname = usePathname()
   const [isPending, startTransition] = useTransition()
   const navItems =
@@ -76,8 +78,21 @@ export function Sidebar({ role = 'volunteer' }: SidebarProps) {
   }
 
   return (
+    <>
+    {/* خلفية القائمة — للموبايل بس */}
+    {isOpen && (
+      <button
+        type="button"
+        aria-label="إغلاق القائمة"
+        onClick={onClose}
+        className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+      />
+    )}
     <aside
-      className="fixed right-0 top-0 h-screen w-[220px] bg-white flex flex-col z-40"
+      className={[
+        'fixed right-0 top-0 h-screen w-[220px] bg-white flex flex-col z-50 transition-[translate,visibility] duration-200 lg:z-40 lg:visible lg:translate-x-0',
+        isOpen ? 'visible translate-x-0' : 'invisible translate-x-full',
+      ].join(' ')}
       style={{ borderLeft: '0.5px solid #E5E5E5' }}
     >
       {/* Logo */}
@@ -105,6 +120,7 @@ export function Sidebar({ role = 'volunteer' }: SidebarProps) {
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  onClick={onClose}
                   className={[
                     'flex items-center gap-3 px-3 py-2.5 text-[14px] font-medium transition-all duration-150 w-full flex-row-reverse justify-end',
                     active
@@ -138,5 +154,6 @@ export function Sidebar({ role = 'volunteer' }: SidebarProps) {
         </button>
       </div>
     </aside>
+    </>
   )
 }

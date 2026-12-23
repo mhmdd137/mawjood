@@ -88,9 +88,11 @@ export default async function OpportunitiesPage({
   const scored = filtered
     .map((opp) => ({
       ...opp,
-      score: volunteerProfile ? scoreOpportunity(opp, volunteerProfile) : 0,
+      score: volunteerProfile
+        ? scoreOpportunity(opp, volunteerProfile)
+        : undefined,
     }))
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 
   // ─── Helpers ───────────────────────────────────────────────────────────────
   function formatDate(dateStr: string) {

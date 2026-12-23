@@ -39,7 +39,7 @@ export async function GET(
   )?.opportunity;
 
   return NextResponse.json({
-    valid: true,
+    valid: data.status === 'active',
     status: data.status,
     volunteer_name:
       (data.volunteer as unknown as { full_name: string } | null)?.full_name ??

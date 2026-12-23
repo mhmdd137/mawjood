@@ -2,7 +2,10 @@ import { MapPin, Calendar, Clock, CheckCircle2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { scoreOpportunity } from "@/features/opportunities/utils/scoring";
+import {
+  getMatchCriteria,
+  scoreOpportunity,
+} from "@/features/opportunities/utils/scoring";
 import ApplyButton from "@/features/opportunities/components/ApplyButton";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -92,32 +95,7 @@ export default async function OpportunityDetailPage({
     : null;
 
   const criteria = volunteerProfile
-    ? [
-        {
-          label: "التخصص يتطابق",
-          points: 50,
-          match: opp.required_skills.some((s: string) =>
-            volunteerProfile!.skills.includes(s),
-          ),
-        },
-        {
-          label: "الموقع يتطابق",
-          points: 30,
-          match: opp.location === volunteerProfile.location,
-        },
-        {
-          label: "التاريخ مناسب",
-          points: 20,
-          match: new Date(opp.start_date) >= new Date(),
-        },
-        {
-          label: "التوقيت يتطابق",
-          points: 10,
-          match:
-            opp.time_slot === "flexible" ||
-            opp.time_slot === volunteerProfile.time_slot,
-        },
-      ]
+    ? getMatchCriteria(opp, volunteerProfile)
     : [];
 
   // Similar opportunities (same category, different id)

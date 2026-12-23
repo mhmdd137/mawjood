@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin-client'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { applicationActionSchema } from '@/lib/validations'
+import { applicationActionSchema, createApplicationSchema } from '@/lib/validations'
 
 export async function updateApplicationStatus(
   applicationId: string,
@@ -64,6 +64,12 @@ export async function createApplication(
   opportunityId: string,
   message: string
 ): Promise<{ error: string | null }> {
+  const parsed = createApplicationSchema.safeParse({
+    opportunity_id: opportunityId,
+    message,
+  })
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'يجب تسجيل الدخول أولاً' }
@@ -76,6 +82,17 @@ export async function createApplication(
     .single()
 
   if (profile?.role !== 'volunteer') return { error: 'متاح للمتطوعين فقط' }
+
+  // تحقق إن الفرصة موجودة ومفتوحة
+  const { data: opportunity } = await supabase
+    .from('opportunities')
+    .select('title, org_id, status')
+    .eq('id', opportunityId)
+    .single()
+
+  if (!opportunity || opportunity.status !== 'open') {
+    return { error: 'هذه الفرصة غير متاحة للتقديم' }
+  }
 
   // تحقق ما قدّم مسبقاً
   const { data: existing } = await supabase
@@ -92,11 +109,26 @@ export async function createApplication(
     .insert({
       volunteer_id: user.id,
       opportunity_id: opportunityId,
-      message,
+      message: parsed.data.message,
       status: 'pending',
     })
 
   if (error) return { error: error.message }
+
+  // إشعار المنظمة — لو فشل، التقديم نفسه محفوظ
+  const { error: notificationError } = await createAdminClient()
+    .from('notifications')
+    .insert({
+      user_id: opportunity.org_id,
+      type: 'new_application',
+      message: `متطوع جديد قدّم على فرصة "${opportunity.title}"`,
+      is_read: false,
+      related_id: opportunityId,
+    })
+
+  if (notificationError) {
+    console.error('Failed to notify organization:', notificationError.message)
+  }
 
   revalidatePath(`/opportunities/${opportunityId}`)
   revalidatePath('/dashboard/applications')

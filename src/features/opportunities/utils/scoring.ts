@@ -1,41 +1,59 @@
 // src/features/opportunities/utils/scoring.ts
 
-// نوع بسيط — بس الحقول اللي الـ function بتستخدمها فعلاً
-type ScorableOpportunity = {
+interface ScorableOpportunity {
   required_skills: string[]
   location: string
-  start_date: string
   time_slot: string | null
 }
 
-type ScorableVolunteer = {
-  skills: string[]
+interface ScorableVolunteer {
+  skills: string[] | null
   location: string
   time_slot: string | null
+}
+
+export interface MatchCriterion {
+  label: string
+  points: number
+  match: boolean
+}
+
+// المعايير بمكان واحد — النتيجة وصفحة التفاصيل بيقرأوا منها، والمجموع 100
+export function getMatchCriteria(
+  opportunity: ScorableOpportunity,
+  volunteer: ScorableVolunteer
+): MatchCriterion[] {
+  const volunteerSkills = volunteer.skills ?? []
+
+  return [
+    {
+      label: 'التخصص يتطابق',
+      points: 50,
+      match: opportunity.required_skills.some(skill => volunteerSkills.includes(skill)),
+    },
+    {
+      label: 'الموقع يتطابق',
+      points: 30,
+      match: opportunity.location === volunteer.location,
+    },
+    {
+      // الفرصة المرنة ما بتاخد نقاط توقيت
+      label: 'التوقيت يتطابق',
+      points: 20,
+      match:
+        !!opportunity.time_slot &&
+        opportunity.time_slot !== 'flexible' &&
+        opportunity.time_slot === volunteer.time_slot,
+    },
+  ]
 }
 
 export function scoreOpportunity(
   opportunity: ScorableOpportunity,
   volunteer: ScorableVolunteer
 ): number {
-  let score = 0
-
-  const hasSkillMatch = opportunity.required_skills.some(
-    skill => volunteer.skills.includes(skill)
+  return getMatchCriteria(opportunity, volunteer).reduce(
+    (total, criterion) => (criterion.match ? total + criterion.points : total),
+    0
   )
-  if (hasSkillMatch) score += 50
-
-  if (opportunity.location === volunteer.location) score += 30
-
-  const today = new Date()
-  const startDate = new Date(opportunity.start_date)
-  if (startDate >= today) score += 20
-
-  if (
-    opportunity.time_slot &&
-    opportunity.time_slot !== 'flexible' &&
-    volunteer.time_slot === opportunity.time_slot
-  ) score += 10
-
-  return score
 }

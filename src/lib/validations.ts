@@ -81,6 +81,17 @@ export const createOpportunitySchema = z.object({
 
 export const updateOpportunitySchema = createOpportunitySchema.partial()
 
+// ─── Create Application ───────────────────────────────────────────────────────
+
+export const createApplicationSchema = z.object({
+  opportunity_id: z.string().uuid('معرّف الفرصة غير صالح'),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'يرجى كتابة رسالة تحفيزية')
+    .max(1000, 'الرسالة طويلة جداً'),
+})
+
 // ─── Application Action ───────────────────────────────────────────────────────
 
 export const applicationActionSchema = z.object({

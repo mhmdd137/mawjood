@@ -15,12 +15,12 @@ export interface OpportunityCardProps {
 
 export function OpportunityCard({ 
   id, title, organization, location, 
-  matchPercentage = 0, status, skills = [], timeSlot, startDate
+  matchPercentage, status, skills = [], timeSlot, startDate
 }: OpportunityCardProps) {
   
   let borderColor = "#E5E5E5"
-  if (matchPercentage >= 80) borderColor = "#534AB7"
-  else if (matchPercentage >= 40) borderColor = "#AFA9EC"
+  if (matchPercentage !== undefined && matchPercentage >= 80) borderColor = "#534AB7"
+  else if (matchPercentage !== undefined && matchPercentage >= 40) borderColor = "#AFA9EC"
 
   const statusLabel = { open: 'مفتوحة', completed: 'مكتملة', closed: 'مغلقة' }
   const statusStyle = {
@@ -48,12 +48,14 @@ export function OpportunityCard({
           >
             {statusLabel[status]}
           </span>
-          <span
-            className="text-xs font-medium rounded-full px-2 py-1"
-            style={{ background: '#EEEDFE', color: '#3C3489' }}
-          >
-            {matchPercentage}% تطابق
-          </span>
+          {matchPercentage !== undefined && (
+            <span
+              className="text-xs font-medium rounded-full px-2 py-1"
+              style={{ background: '#EEEDFE', color: '#3C3489' }}
+            >
+              {matchPercentage}% تطابق
+            </span>
+          )}
         </div>
 
           {/* ROW 2: title */}

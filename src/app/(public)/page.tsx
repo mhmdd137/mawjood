@@ -153,7 +153,6 @@ export default async function LandingPage() {
                   }
                   location={opp.location}
                   status={opp.status as "open" | "completed" | "closed"}
-                  matchPercentage={0}
                   skills={opp.required_skills}
                   timeSlot={formatTimeSlot(opp.time_slot)}
                   startDate={formatDate(opp.start_date)}

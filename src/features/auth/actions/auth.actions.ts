@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import { SKILLS } from '@/lib/constants'
 
 // ─── Schemas ────────────────────────────────────────────────────────────────
 
@@ -29,15 +30,27 @@ const registerSchema = z.object({
     .regex(/[A-Z]/, 'يجب أن تحتوي على حرف كبير واحد على الأقل')
     .regex(/[0-9]/, 'يجب أن تحتوي على رقم واحد على الأقل'),
   role: z.enum(['volunteer', 'org'], {
-    required_error: 'يرجى اختيار الدور',
+    error: 'يرجى اختيار الدور',
   }),
   full_name: z.string().min(2, 'الاسم يجب أن يكون حرفين على الأقل').max(100),
   location: z.enum(['غزة الشمالية', 'غزة', 'دير البلح', 'خانيونس', 'رفح'], {
-    required_error: 'يرجى اختيار الموقع',
+    error: 'يرجى اختيار الموقع',
   }),
   skills: z.array(z.string()).optional(),
   time_slot: z.enum(['morning', 'afternoon', 'flexible']).optional(),
 })
+
+// نفس حقول التسجيل بدون الإيميل وكلمة المرور — لمستخدمي Google
+const completeProfileSchema = registerSchema
+  .omit({ email: true, password: true })
+  .extend({
+    full_name: z
+      .string({ error: 'الاسم مطلوب' })
+      .trim()
+      .min(2, 'الاسم يجب أن يكون حرفين على الأقل')
+      .max(100, 'الاسم طويل جداً'),
+    skills: z.array(z.enum(SKILLS, { error: 'مهارة غير صالحة' })),
+  })
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -51,6 +64,11 @@ export type RegisterState = {
   fieldErrors?: Partial<
     Record<keyof z.infer<typeof registerSchema>, string[]>
   >
+}
+
+export type CompleteProfileState = {
+  error: string | null
+  fieldErrors?: Partial<Record<'full_name' | 'location' | 'role', string[]>>
 }
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
@@ -158,6 +176,62 @@ export async function registerAction(
   }
 
   redirect('/dashboard')
+}
+
+export async function completeProfileAction(
+  _prev: CompleteProfileState,
+  formData: FormData
+): Promise<CompleteProfileState> {
+  let skills: unknown = []
+  try {
+    skills = JSON.parse(String(formData.get('skills') ?? '[]'))
+  } catch {
+    return { error: 'بيانات المهارات غير صالحة' }
+  }
+
+  const parsed = completeProfileSchema.safeParse({
+    role: formData.get('role'),
+    full_name: formData.get('full_name'),
+    location: formData.get('location'),
+    skills,
+    time_slot: formData.get('time_slot') || undefined,
+  })
+
+  if (!parsed.success) {
+    const { full_name, location, role } = parsed.error.flatten().fieldErrors
+    return {
+      error: 'يوجد خطأ في البيانات المدخلة',
+      fieldErrors: { full_name, location, role },
+    }
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  const isVolunteer = parsed.data.role === 'volunteer'
+
+  const { error } = await supabase.from('profiles').insert({
+    id: user.id,
+    full_name: parsed.data.full_name,
+    role: parsed.data.role,
+    location: parsed.data.location,
+    skills: isVolunteer ? parsed.data.skills : [],
+    time_slot: isVolunteer ? (parsed.data.time_slot ?? null) : null,
+    bio: '',
+    avatar_url: null,
+    signature_path: null,
+    is_verified: false,
+  })
+
+  // 23505: الـ profile موجود أصلاً (مثلاً ضغط مرتين) — نكمل للداشبورد
+  if (error && error.code !== '23505') {
+    console.error('Profile creation failed:', error.message)
+    return { error: 'حدث خطأ أثناء حفظ البيانات. يرجى المحاولة مرة أخرى' }
+  }
+
+  revalidatePath('/', 'layout')
+  redirect(isVolunteer ? '/dashboard' : '/dashboard?status=pending_verification')
 }
 
 export async function signInWithGoogleAction(): Promise<{ url: string } | { error: string }> {
