@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin-client'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { applicationActionSchema, createApplicationSchema } from '@/lib/validations'
+import { hasDeadlinePassed } from '@/lib/utils'
 
 export async function updateApplicationStatus(
   applicationId: string,
@@ -86,12 +87,16 @@ export async function createApplication(
   // تحقق إن الفرصة موجودة ومفتوحة
   const { data: opportunity } = await supabase
     .from('opportunities')
-    .select('title, org_id, status')
+    .select('title, org_id, status, end_date')
     .eq('id', opportunityId)
     .single()
 
   if (!opportunity || opportunity.status !== 'open') {
     return { error: 'هذه الفرصة غير متاحة للتقديم' }
+  }
+
+  if (hasDeadlinePassed(opportunity.end_date)) {
+    return { error: 'انتهى موعد التقديم على هذه الفرصة' }
   }
 
   // تحقق ما قدّم مسبقاً

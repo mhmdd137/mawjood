@@ -19,7 +19,8 @@ export default async function DashboardLayout({
     .eq('id', user.id)
     .single()
 
-  if (!profile) redirect('/login')
+  // مسجّل بدون profile — لو رجّعناه لـ /login الـ middleware بيردّه لهون
+  if (!profile) redirect('/register/complete')
 
   const [{ count }, { data: notifications }] = await Promise.all([
     supabase

@@ -11,7 +11,7 @@ export default async function Page() {
   const { data: profile } = await supabase
     .from('profiles').select('role').eq('id', user.id).single()
 
-  if (!profile) redirect('/login')
+  if (!profile) redirect('/register/complete')
 
   if (profile.role === 'org') {
     const { data: applications, error } = await supabase

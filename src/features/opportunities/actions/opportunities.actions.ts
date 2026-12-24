@@ -144,7 +144,7 @@ export async function updateOpportunity(
   // Ownership check
   const { data: existing } = await supabase
     .from("opportunities")
-    .select("org_id")
+    .select("org_id, status")
     .eq("id", opportunityId)
     .single();
 
@@ -171,9 +171,14 @@ export async function updateOpportunity(
     return { error: "تاريخ النهاية يجب أن يكون بعد تاريخ البداية" };
   }
 
+  // فرصة مغلقة أو مكتملة: التعديل ما بيغيّر حالتها
+  const { status, ...details } = parsed.data;
+  const canChangeStatus =
+    existing.status === "draft" || existing.status === "open";
+
   const { error } = await supabase
     .from("opportunities")
-    .update(parsed.data)
+    .update(canChangeStatus ? { ...details, status } : details)
     .eq("id", opportunityId);
 
 

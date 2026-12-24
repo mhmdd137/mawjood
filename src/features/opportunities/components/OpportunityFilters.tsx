@@ -3,16 +3,10 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { Filter, MapPin, Clock } from "lucide-react";
+import { LOCATIONS } from "@/lib/constants";
 
 const CATEGORIES = ["طبي", "تعليمي", "لوجستي", "دعم نفسي", "تقني", "إغاثي"];
-const LOCATIONS = [
-  "كل المناطق",
-  "شمال غزة ",
-  "غزة",
-  "دير البلح",
-  "خانيونس",
-  "رفح",
-];
+const LOCATION_OPTIONS = ["كل المناطق", ...LOCATIONS];
 
 export function OpportunityFilters() {
   const router = useRouter();
@@ -130,7 +124,7 @@ export function OpportunityFilters() {
             value={selectedLocation}
             onChange={(e) => setSelectedLocation(e.target.value)}
           >
-            {LOCATIONS.map((loc) => (
+            {LOCATION_OPTIONS.map((loc) => (
               <option key={loc} value={loc}>
                 {loc}
               </option>

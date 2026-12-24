@@ -75,7 +75,7 @@ export function GoogleOneTap() {
               .eq('id', data.user.id)
               .single()
 
-            router.push(profile ? '/dashboard' : '/register')
+            router.push(profile ? '/dashboard' : '/register/complete')
             router.refresh()
             // الـ overlay يبقى لحد ما تكتمل عملية التحويل
           },

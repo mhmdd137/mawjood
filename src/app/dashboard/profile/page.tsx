@@ -13,7 +13,7 @@ export default async function Page() {
   const { data: profile, error } = await supabase
     .from('profiles').select('*').eq('id', user.id).single()
 
-  if (error || !profile) redirect('/login')
+  if (error || !profile) redirect('/register/complete')
 
   let avatarSignedUrl: string | null = null
   if (profile.avatar_url) {

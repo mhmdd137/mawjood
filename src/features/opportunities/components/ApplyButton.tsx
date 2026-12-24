@@ -9,14 +9,28 @@ interface Props {
   isLoggedIn: boolean
   isVolunteer: boolean
   alreadyApplied: boolean
+  deadlinePassed: boolean
 }
 
-export default function ApplyButton({ opportunityId, isLoggedIn, isVolunteer, alreadyApplied }: Props) {
+export default function ApplyButton({ opportunityId, isLoggedIn, isVolunteer, alreadyApplied, deadlinePassed }: Props) {
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const [isPending, startTransition] = useTransition()
+
+  // انتهى الموعد — اللي قدّم قبل بيضل يشوف حالته
+  if (deadlinePassed && !alreadyApplied) {
+    return (
+      <button
+        disabled
+        className="w-full rounded-lg py-2.5 text-sm font-medium cursor-not-allowed"
+        style={{ background: '#F0ECF4', color: '#666666' }}
+      >
+        انتهى موعد التقديم
+      </button>
+    )
+  }
 
   // مش مسجل → وديه لـ login
   if (!isLoggedIn) {

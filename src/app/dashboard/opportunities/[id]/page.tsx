@@ -38,7 +38,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .eq('opportunity_id', id)
     .order('applied_at', { ascending: false })
 
-  const applicants = (rawApplicants ?? []) as unknown as ApplicantDetail[]
+  // avatar_url مخزّن كـ path، والـ bucket خاص — لازم signed URL
+  const applicants = await Promise.all(
+    ((rawApplicants ?? []) as unknown as ApplicantDetail[]).map(async (applicant) => {
+      const path = applicant.volunteer.avatar_url
+      if (!path) return applicant
+
+      const { data } = await supabase.storage
+        .from('avatars')
+        .createSignedUrl(path, 3600)
+
+      return {
+        ...applicant,
+        volunteer: { ...applicant.volunteer, avatar_url: data?.signedUrl ?? null },
+      }
+    })
+  )
 
   return (
     <OpportunityDetailPage

@@ -17,7 +17,7 @@ export default async function DashboardPage() {
     .eq("id", user.id)
     .single();
 
-  if (!profile) redirect("/login");
+  if (!profile) redirect("/register/complete");
   if (profile.role === "admin") redirect("/dashboard/admin");
 
   // ─── Org dashboard ──────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 import DashboardLayout from '@/components/layout/DashboardLayout'
 import Link from 'next/link'
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { deleteOpportunity, updateOpportunityStatus } from '@/features/opportunities/actions/opportunities.actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -49,18 +49,23 @@ function formatDate(dateStr: string) {
 
 function OpportunityRow({ opp }: { opp: OrgOpportunity }) {
   const [isPending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
   const style = STATUS_STYLES[opp.status]
 
   function handleDelete() {
     if (!confirm('هل أنت متأكد من حذف هذه الفرصة؟')) return
+    setError(null)
     startTransition(async () => {
-      await deleteOpportunity(opp.id)
+      const result = await deleteOpportunity(opp.id)
+      setError(result.error)
     })
   }
 
   function handleClose() {
+    setError(null)
     startTransition(async () => {
-      await updateOpportunityStatus(opp.id, 'closed')
+      const result = await updateOpportunityStatus(opp.id, 'closed')
+      setError(result.error)
     })
   }
 
@@ -93,6 +98,9 @@ function OpportunityRow({ opp }: { opp: OrgOpportunity }) {
             {opp.application_count} متقدم
           </span>
         </div>
+        {error && (
+          <p className="text-[12px]" style={{ color: '#A32D2D' }} role="alert">{error}</p>
+        )}
       </div>
 
       {/* Left: actions */}

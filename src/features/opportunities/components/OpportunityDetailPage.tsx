@@ -334,8 +334,10 @@ export default function OpportunityDetailPage({
   const [applicants, setApplicants] = useState<ApplicantDetail[]>(initialApplicants)
   const [selectedSkills, setSelectedSkills] = useState<string[]>(opportunity.required_skills)
   const [timeSlot, setTimeSlot]     = useState<TimeSlot | null>(opportunity.time_slot)
+  // الفرصة المغلقة أو المكتملة ما بتنفتح من التعديل
+  const canChangeStatus = opportunity.status === 'draft' || opportunity.status === 'open'
   const [publishStatus, setPublishStatus] = useState<'draft' | 'open'>(
-    opportunity.status === 'open' || opportunity.status === 'draft' ? opportunity.status : 'open'
+    opportunity.status === 'draft' ? 'draft' : 'open'
   )
   const [closeError, setCloseError] = useState<string | null>(null)
   const [isClosing, startCloseTransition] = useTransition()
@@ -441,7 +443,9 @@ export default function OpportunityDetailPage({
         <form action={formAction} noValidate>
           <input type="hidden" name="required_skills" value={JSON.stringify(selectedSkills)} />
           <input type="hidden" name="time_slot"       value={timeSlot ?? 'flexible'} />
-          <input type="hidden" name="status"          value={publishStatus} />
+          {canChangeStatus && (
+            <input type="hidden" name="status"        value={publishStatus} />
+          )}
 
           <div className="bg-white rounded-2xl p-4 sm:p-6" style={{ border: '0.5px solid #E5E5E5' }}>
             <div className="space-y-6">
@@ -543,7 +547,7 @@ export default function OpportunityDetailPage({
               </Field>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="حالة الظهور">
+                {canChangeStatus && <Field label="حالة الظهور">
                   <div className="grid grid-cols-2 gap-2">
                     {(['draft', 'open'] as const).map((s) => (
                       <button
@@ -563,7 +567,7 @@ export default function OpportunityDetailPage({
                       </button>
                     ))}
                   </div>
-                </Field>
+                </Field>}
                 <Field label="التوقيت المفضل">
                   <div className="grid grid-cols-2 gap-2">
                     {([

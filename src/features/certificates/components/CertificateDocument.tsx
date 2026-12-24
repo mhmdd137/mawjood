@@ -201,6 +201,12 @@ const styles = StyleSheet.create({
   },
 })
 
+// الـ PDF renderer بيتجاهل إزاحة الفاء بكلمة "في" بخط Cairo، فبتغطي المسافة اللي قبلها.
+// مسافة إضافية بتعوّض النقص.
+function fixFiSpacing(text: string) {
+  return text.replace(/ (?=[فق][يى](?!\p{L}))/gu, '  ')
+}
+
 export default function CertificateDocument({
   volunteerName,
   opportunityTitle,
@@ -232,7 +238,7 @@ export default function CertificateDocument({
           <View style={styles.logo}>
             <Text style={styles.logoText}>م</Text>
           </View>
-          <Text style={styles.platformName}>موجود — منصة التطوع في غزة</Text>
+          <Text style={styles.platformName}>{fixFiSpacing('موجود — منصة التطوع في غزة')}</Text>
         </View>
 
         <View style={styles.divider} />
@@ -245,15 +251,15 @@ export default function CertificateDocument({
         <View style={styles.body}>
           <View style={styles.bodyRow}>
             <Text style={styles.bodyLabel}>يُشهد بأن</Text>
-            <Text style={styles.bodyValue}>{volunteerName}</Text>
+            <Text style={styles.bodyValue}>{fixFiSpacing(volunteerName)}</Text>
           </View>
           <View style={styles.bodyRow}>
-            <Text style={styles.bodyLabel}>شارك في</Text>
-            <Text style={styles.bodyValue}>{opportunityTitle}</Text>
+            <Text style={styles.bodyLabel}>{fixFiSpacing('شارك في')}</Text>
+            <Text style={styles.bodyValue}>{fixFiSpacing(opportunityTitle)}</Text>
           </View>
           <View style={styles.bodyRow}>
             <Text style={styles.bodyLabel}>بإشراف منظمة</Text>
-            <Text style={styles.bodyValue}>{orgName}</Text>
+            <Text style={styles.bodyValue}>{fixFiSpacing(orgName)}</Text>
           </View>
           <View style={styles.bodyRow}>
             <Text style={styles.bodyLabel}>بتاريخ</Text>
@@ -291,7 +297,7 @@ export default function CertificateDocument({
       {signatureBase64 ? (
         <Image src={signatureBase64} style={styles.signatureImage} />
       ) : (
-        <Text style={styles.signatureText}>{orgName}</Text>
+        <Text style={styles.signatureText}>{fixFiSpacing(orgName)}</Text>
       )}
       <Text style={styles.signatureLabel}>توقيع المنظمة</Text>
     </View>

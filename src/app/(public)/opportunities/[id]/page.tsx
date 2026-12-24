@@ -7,6 +7,7 @@ import {
   scoreOpportunity,
 } from "@/features/opportunities/utils/scoring";
 import ApplyButton from "@/features/opportunities/components/ApplyButton";
+import { hasDeadlinePassed } from "@/lib/utils";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -369,6 +370,7 @@ export default async function OpportunityDetailPage({
                 isLoggedIn={!!user}
                 isVolunteer={!!volunteerProfile}
                 alreadyApplied={!!existingApplication}
+                deadlinePassed={hasDeadlinePassed(opp.end_date)}
               />
               <p className="text-xs mt-3" style={{ color: "#666666" }}>
                 ⏰ آخر موعد: {formatDate(opp.end_date)}

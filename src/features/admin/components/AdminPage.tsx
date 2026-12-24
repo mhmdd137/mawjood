@@ -204,7 +204,25 @@ function OrgRow({
   onRevoke?: (id: string) => void
 }) {
   const [actionDone, setActionDone] = useState<'approved' | 'rejected' | 'revoked' | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+
+  function runAction(
+    action: (id: string) => Promise<{ error: string | null }>,
+    doneState: 'approved' | 'rejected' | 'revoked',
+    onDone?: (id: string) => void
+  ) {
+    setActionError(null)
+    startTransition(async () => {
+      const { error } = await action(org.id)
+      if (error) {
+        setActionError(error)
+        return
+      }
+      setActionDone(doneState)
+      onDone?.(org.id)
+    })
+  }
 
   if (actionDone === 'approved') {
     return (
@@ -235,11 +253,7 @@ function OrgRow({
           <>
             <button
               disabled={isPending}
-              onClick={() => startTransition(async () => {
-                await rejectOrganization(org.id)
-                setActionDone('rejected')
-                onReject?.(org.id)
-              })}
+              onClick={() => runAction(rejectOrganization, 'rejected', onReject)}
               className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 disabled:opacity-60"
               style={{ backgroundColor: 'white', border: '0.5px solid #E5E5E5', color: '#A32D2D' }}
             >
@@ -247,11 +261,7 @@ function OrgRow({
             </button>
             <button
               disabled={isPending}
-              onClick={() => startTransition(async () => {
-                await approveOrganization(org.id)
-                setActionDone('approved')
-                onApprove?.(org.id)
-              })}
+              onClick={() => runAction(approveOrganization, 'approved', onApprove)}
               className="px-3 py-1.5 rounded-lg text-xs font-medium text-white transition-colors duration-150 disabled:opacity-60"
               style={{ backgroundColor: '#3C3489', border: '0.5px solid #26215C' }}
             >
@@ -262,11 +272,7 @@ function OrgRow({
         {isVerified && (
           <button
             disabled={isPending}
-            onClick={() => startTransition(async () => {
-              await revokeOrganization(org.id)
-              setActionDone('revoked')
-              onRevoke?.(org.id)
-            })}
+            onClick={() => runAction(revokeOrganization, 'revoked', onRevoke)}
             className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors duration-150 disabled:opacity-60"
             style={{ backgroundColor: 'white', border: '0.5px solid #E5E5E5', color: '#993C1D' }}
           >
@@ -292,6 +298,9 @@ function OrgRow({
         <p className="text-xs" style={{ color: '#9CA3AF' }}>
           تاريخ الانضمام: {formatDate(org.created_at)}
         </p>
+        {actionError && (
+          <p className="text-xs mt-1" style={{ color: '#A32D2D' }} role="alert">{actionError}</p>
+        )}
       </div>
     </div>
   )
