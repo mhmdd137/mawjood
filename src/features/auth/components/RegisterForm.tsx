@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useActionState, useTransition } from 'react'
+import { useState, useRef, useActionState, useTransition } from 'react'
 import { useFormStatus } from 'react-dom'
 import Link from 'next/link'
 import { registerAction, signInWithGoogleAction, type RegisterState } from '../actions/auth.actions'
@@ -16,6 +16,22 @@ const TIME_SLOTS = [
 
 type Role = 'volunteer' | 'org'
 type Step = 1 | 2 | 3
+
+interface RegisterDetails {
+  full_name: string
+  email: string
+  password: string
+  location: string
+  time_slot: string
+}
+
+const EMPTY_DETAILS: RegisterDetails = {
+  full_name: '',
+  email: '',
+  password: '',
+  location: '',
+  time_slot: '',
+}
 
 // ─── Step indicator ───────────────────────────────────────────────────────────
 const STEP_LABELS: Record<Step, string> = {
@@ -196,11 +212,13 @@ function StepRole({
 // ─── Step 2 — Details ─────────────────────────────────────────────────────────
 function StepDetails({
   role,
+  details,
   fieldErrors,
   selectedSkills,
   onSkillToggle,
 }: {
   role: Role
+  details: RegisterDetails
   fieldErrors: RegisterState['fieldErrors']
   selectedSkills: string[]
   onSkillToggle: (skill: string) => void
@@ -226,6 +244,7 @@ function StepDetails({
             id="full_name"
             name="full_name"
             type="text"
+            defaultValue={details.full_name}
             autoComplete={role === 'volunteer' ? 'name' : 'organization'}
             aria-invalid={!!fieldErrors?.full_name}
             className="w-full rounded-lg px-4 py-3 text-sm text-right outline-none transition-colors duration-150"
@@ -247,6 +266,7 @@ function StepDetails({
             id="email"
             name="email"
             type="email"
+            defaultValue={details.email}
             autoComplete="email"
             inputMode="email"
             placeholder="example@email.com"
@@ -270,6 +290,7 @@ function StepDetails({
             id="password"
             name="password"
             type="password"
+            defaultValue={details.password}
             autoComplete="new-password"
             aria-invalid={!!fieldErrors?.password}
             aria-describedby="password-hint"
@@ -294,6 +315,7 @@ function StepDetails({
           <select
             id="location"
             name="location"
+            defaultValue={details.location}
             aria-invalid={!!fieldErrors?.location}
             className="w-full rounded-lg px-4 py-3 text-sm text-right outline-none transition-colors duration-150 appearance-none"
             style={{
@@ -339,12 +361,6 @@ function StepDetails({
                 )
               })}
             </div>
-            {/* Hidden input to carry skills array */}
-            <input
-              type="hidden"
-              name="skills"
-              value={JSON.stringify(selectedSkills)}
-            />
           </div>
         )}
 
@@ -365,6 +381,7 @@ function StepDetails({
                     type="radio"
                     name="time_slot"
                     value={slot.value}
+                    defaultChecked={details.time_slot === slot.value}
                     className="sr-only peer"
                   />
                   <span
@@ -452,7 +469,31 @@ export default function RegisterForm() {
   const [step, setStep] = useState<Step>(1)
   const [role, setRole] = useState<Role | null>(null)
   const [selectedSkills, setSelectedSkills] = useState<string[]>([])
-  const [state, formAction] = useActionState(registerAction, initialState)
+  const [details, setDetails] = useState<RegisterDetails>(EMPTY_DETAILS)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  const [state, formAction] = useActionState(
+    async (prev: RegisterState, formData: FormData): Promise<RegisterState> => {
+      const result = await registerAction(prev, formData)
+      // أخطاء الحقول بتظهر بالخطوة 2، فبنرجّع المستخدم إلها
+      if (result?.fieldErrors) setStep(2)
+      return result
+    },
+    initialState
+  )
+
+  // حقول الخطوة 2 بتنحذف من الصفحة لما ننتقل، فلازم نحفظ قيمها قبلها
+  function saveDetails() {
+    if (!formRef.current) return
+    const data = new FormData(formRef.current)
+    setDetails({
+      full_name: String(data.get('full_name') ?? ''),
+      email: String(data.get('email') ?? ''),
+      password: String(data.get('password') ?? ''),
+      location: String(data.get('location') ?? ''),
+      time_slot: String(data.get('time_slot') ?? ''),
+    })
+  }
 
   function handleSkillToggle(skill: string) {
     setSelectedSkills((prev) =>
@@ -462,10 +503,14 @@ export default function RegisterForm() {
 
   function handleNext() {
     if (step === 1 && role) setStep(2)
-    else if (step === 2) setStep(3)
+    else if (step === 2) {
+      saveDetails()
+      setStep(3)
+    }
   }
 
   function handleBack() {
+    if (step === 2) saveDetails()
     if (step > 1) setStep((s) => (s - 1) as Step)
   }
 
@@ -488,7 +533,7 @@ export default function RegisterForm() {
         </div>
       )}
 
-      <form action={formAction} noValidate>
+      <form ref={formRef} action={formAction} noValidate>
         {/* Hidden role field — always submitted */}
         {role && <input type="hidden" name="role" value={role} />}
 
@@ -504,6 +549,7 @@ export default function RegisterForm() {
           <>
             <StepDetails
               role={role}
+              details={details}
               fieldErrors={state.fieldErrors}
               selectedSkills={selectedSkills}
               onSkillToggle={handleSkillToggle}
@@ -536,6 +582,10 @@ export default function RegisterForm() {
         {step === 3 && role && (
           <>
             <StepConfirm role={role} />
+            {Object.entries(details).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <input type="hidden" name="skills" value={JSON.stringify(selectedSkills)} />
             <div className="flex gap-3">
               <button
                 type="button"
