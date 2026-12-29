@@ -165,11 +165,10 @@ export default function CompleteProfileForm() {
               {TIME_SLOTS.map((slot) => (
                 <label
                   key={slot.value}
-                  className="flex-1 flex items-center justify-center rounded-lg py-2.5 text-xs font-medium cursor-pointer transition-colors duration-150"
-                  style={{ border: '0.5px solid #E5E5E5' }}
+                  className="flex-1 flex items-center justify-center rounded-lg py-2.5 text-xs font-medium cursor-pointer transition-colors duration-150 border-[0.5px] border-[#E5E5E5] text-[#666666] has-checked:border-[#3C3489] has-checked:bg-[#EEEDFE] has-checked:text-[#3C3489] has-focus-visible:ring-2 has-focus-visible:ring-[#AFA9EC]"
                 >
-                  <input type="radio" name="time_slot" value={slot.value} className="sr-only peer" />
-                  <span className="peer-checked:text-indigo-800" style={{ color: '#666666' }}>{slot.label}</span>
+                  <input type="radio" name="time_slot" value={slot.value} className="sr-only" />
+                  <span>{slot.label}</span>
                 </label>
               ))}
             </div>
