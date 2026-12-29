@@ -3,6 +3,12 @@ import { Button } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
 import Logo from '../ui/Logo'
 
+const NAV_LINKS = [
+  { href: '/', label: 'الرئيسية' },
+  { href: '/opportunities', label: 'الفرص التطوعية' },
+  { href: '/about', label: 'عن موجود' },
+] as const
+
 export async function Navbar() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -40,7 +46,7 @@ export async function Navbar() {
             <>
               <Link
                 href="/dashboard"
-                className="text-sm font-medium text-indigo-700 hover:text-indigo-900 transition-colors"
+                className="hidden sm:inline text-sm font-medium text-indigo-700 hover:text-indigo-900 transition-colors"
               >
                 {profile.full_name}
               </Link>
@@ -64,6 +70,30 @@ export async function Navbar() {
           )}
         </div>
       </div>
+
+      {/* روابط الجوال */}
+      <nav
+        aria-label="روابط الموقع"
+        className="flex items-center justify-between gap-3 overflow-x-auto border-t border-gray-100 px-4 md:hidden"
+      >
+        {NAV_LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className="flex h-11 items-center whitespace-nowrap text-[13px] font-medium text-gray-600 hover:text-indigo-600"
+          >
+            {link.label}
+          </Link>
+        ))}
+        {!user && (
+          <Link
+            href="/login"
+            className="flex h-11 items-center whitespace-nowrap text-[13px] font-medium text-indigo-700 hover:text-indigo-900 sm:hidden"
+          >
+            تسجيل الدخول
+          </Link>
+        )}
+      </nav>
     </header>
   )
 }
