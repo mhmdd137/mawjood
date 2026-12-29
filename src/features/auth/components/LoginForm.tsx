@@ -135,7 +135,7 @@ export default function LoginForm() {
         </div>
 
         {/* Password */}
-        <div className="mb-2">
+        <div className="mb-6">
           <label
             htmlFor="password"
             className="block text-sm font-medium mb-1.5 text-right"
@@ -162,17 +162,6 @@ export default function LoginForm() {
           <span id="password-error">
             <FieldError messages={state.fieldErrors?.password} />
           </span>
-        </div>
-
-        {/* Forgot password */}
-        <div className="flex justify-start mb-6">
-          <Link
-            href="/forgot-password"
-            className="text-xs transition-opacity duration-150 hover:opacity-80"
-            style={{ color: '#3C3489' }}
-          >
-            نسيت كلمة المرور؟
-          </Link>
         </div>
 
         <SubmitButton />
