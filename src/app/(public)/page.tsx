@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { OpportunityCard } from "@/features/opportunities/components/OpportunityCard";
 import { Bot, ShieldCheck, Verified } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 import { GoogleOneTapWrapper } from "@/features/auth/components/GoogleOneTapWrapper";
 
@@ -25,7 +25,8 @@ export default async function LandingPage() {
       .select("*", { count: "exact", head: true })
       .eq("role", "org")
       .eq("is_verified", true),
-    supabase
+    // RLS بيسمح لصاحب الشهادة بس، فالعدّ لازم يكون بالـ service client — العدد فقط بدون بيانات
+    createServiceClient()
       .from("certificates")
       .select("*", { count: "exact", head: true })
       .eq("status", "active"),
@@ -224,8 +225,7 @@ export default async function LandingPage() {
               مستعد تكون موجوداً؟
             </h2>
             <p className="mx-auto mb-8 max-w-2xl text-lg text-gray-600">
-              انضم إلى آلاف المتطوعين الذين يصنعون الفرق كل يوم. التسجيل مجاني
-              وسريع.
+              انضم إلى المتطوعين الذين يصنعون الفرق كل يوم. التسجيل مجاني وسريع.
             </p>
             <Link href="/register">
               <Button
